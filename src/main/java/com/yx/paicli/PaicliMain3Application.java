@@ -45,7 +45,11 @@ public class PaicliMain3Application implements CommandLineRunner {
 
         String apiKey = paiCliConfig.getApiKey();
 
-        ConversationManager conversation = new ConversationManager();
+        ConversationManager conversation = ConversationManager.builder()
+                .dbUrl("jdbc:sqlite:conversation.db")
+                .maxContextTokens(8000)
+                .llmClient(llmClient)
+                .build();
         ChatOptions defaultOptions = createDefaultOptions();
 
         String provider = paiCliConfig.getActiveProvider();
