@@ -14,7 +14,6 @@ import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
 import okhttp3.OkHttpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.http.okhttp.SpringAiOpenAiHttpClient;
 import org.springframework.context.annotation.Bean;
@@ -74,11 +73,6 @@ public class LlmClientConfig {
                 .build();
     }
 
-    @Bean
-    public ChatClient chatClient(org.springframework.ai.openai.OpenAiChatModel chatModel) {
-        return ChatClient.builder(chatModel).build();
-    }
-
     // ===================== OkHttp 客户端 Bean =====================
 
     /**
@@ -136,7 +130,7 @@ public class LlmClientConfig {
 
     @Bean
     public LlmClient llmClient(PaiCliConfig config,
-                                ChatClient chatClient,
+                                org.springframework.ai.openai.OpenAiChatModel openAiChatModel,
                                 OkHttpClient okHttpClient,
                                 ObjectMapper objectMapper,
                                 OpenAiChatModel langChain4jChatModel,
@@ -147,7 +141,7 @@ public class LlmClientConfig {
         return switch (clientType) {
             case SPRING_AI -> {
                 log.info("创建 LlmClient (Spring AI 实现)");
-                yield new SpringAiLlmClient(chatClient);
+                yield new SpringAiLlmClient(openAiChatModel);
             }
             case OK_HTTP -> {
                 log.info("创建 LlmClient (OkHttp 实现)");
