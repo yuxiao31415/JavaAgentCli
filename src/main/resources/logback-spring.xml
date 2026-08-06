@@ -5,7 +5,7 @@
     <property name="LOG_DIR" value="logs"/>
     <property name="LOG_FILE" value="paicli"/>
 
-    <!-- 控制台输出：INFO 级别，彩色格式 -->
+    <!-- ==================== 控制台输出 ==================== -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
             <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight(%-5level) %cyan([%thread]) %magenta(%logger{36}) - %msg%n</pattern>
@@ -15,26 +15,59 @@
         </filter>
     </appender>
 
-    <!-- 文件输出：DEBUG 级别，按日期滚动 -->
+    <!-- ==================== 应用日志：paicli.log ==================== -->
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_DIR}/${LOG_FILE}.log</file>
         <encoder>
             <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
         </encoder>
-
-        <!-- 按日期滚动策略 -->
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <!-- 每天滚动 -->
             <fileNamePattern>${LOG_DIR}/${LOG_FILE}.%d{yyyy-MM-dd}.log</fileNamePattern>
-            <!-- 保留 30 天 -->
             <maxHistory>30</maxHistory>
-            <!-- 总大小上限 1GB -->
             <totalSizeCap>1GB</totalSizeCap>
         </rollingPolicy>
     </appender>
 
-    <!-- 包级别日志级别控制 -->
-    <!-- 应用日志：DEBUG 级别 -->
+    <!-- ==================== LLM 调用日志：llm-calls.log ==================== -->
+    <appender name="LLM_CALLS" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/llm-calls.log</file>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/llm-calls.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>500MB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <!-- ==================== 性能日志：performance.log ==================== -->
+    <appender name="PERFORMANCE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/performance.log</file>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level - %msg%n</pattern>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/performance.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>200MB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <!-- ==================== Logger 路由配置 ==================== -->
+
+    <!-- LLM 调用日志：com.yx.paicli.llm.*（不含 performance 子包）→ llm-calls.log -->
+    <logger name="com.yx.paicli.llm" level="INFO" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="LLM_CALLS"/>
+    </logger>
+
+    <!-- 性能日志：com.yx.paicli.llm.performance → performance.log -->
+    <logger name="com.yx.paicli.llm.performance" level="INFO" additivity="false">
+        <appender-ref ref="PERFORMANCE"/>
+    </logger>
+
+    <!-- 应用日志：com.yx.paicli → paicli.log + CONSOLE -->
     <logger name="com.yx.paicli" level="DEBUG" additivity="false">
         <appender-ref ref="CONSOLE"/>
         <appender-ref ref="FILE"/>
@@ -45,6 +78,12 @@
 
     <!-- Spring AI：INFO 级别，便于排查 LLM 调用问题 -->
     <logger name="org.springframework.ai" level="INFO"/>
+
+    <!-- OkHttp 内部日志：WARN 级别 -->
+    <logger name="okhttp3" level="WARN"/>
+
+    <!-- LangChain4j 内部日志：INFO 级别 -->
+    <logger name="dev.langchain4j" level="INFO"/>
 
     <!-- 根 Logger -->
     <root level="INFO">

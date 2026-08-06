@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import lombok.Data;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -13,6 +15,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -30,11 +33,54 @@ public class PaiCliConfig {
     private static final Path CONFIG_FILE = CONFIG_DIR.resolve("config.json");
     private static final ObjectMapper MAPPER = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
+    private static final Logger LOG = LoggerFactory.getLogger(PaiCliConfig.class);
+
+    private static final String LLM_CLIENT_TYPE_PROPERTY = "paicli.llmClientType";
+    private static final String LLM_CLIENT_TYPE_ENV = "PAICLI_LLM_CLIENT_TYPE";
+    private static final String LOG_LEVEL_PROPERTY = "paicli.logLevel";
+    private static final String LOG_LEVEL_ENV = "PAICLI_LOG_LEVEL";
+
+    /**
+     * LLM 客户端类型可选值。
+     */
+    public enum LlmClientType {
+        SPRING_AI("springai"),
+        OK_HTTP("okhttp"),
+        LANGCHAIN4J("langchain4j");
+
+        private final String value;
+
+        LlmClientType(String value) {
+            this.value = value;
+        }
+
+        public String getValue() {
+            return value;
+        }
+
+        public static LlmClientType fromString(String str) {
+            if (str == null || str.isBlank()) {
+                return null;
+            }
+            String normalized = str.trim().toLowerCase();
+            return Arrays.stream(values())
+                    .filter(t -> t.value.equals(normalized))
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
+
     private String defaultProvider = BUILTIN_DEFAULT_PROVIDER;
     private Map<String, ProviderConfig> providers = new LinkedHashMap<>();
 
     @JsonIgnore
     private boolean defaultProviderConfigured;
+
+    /** LLM 客户端类型: "springai"、"okhttp"、"langchain4j"，默认 "springai" */
+    private String llmClientType = LlmClientType.SPRING_AI.getValue();
+
+    /** 日志级别覆盖: "TRACE"、"DEBUG"、"INFO"、"WARN"、"ERROR"，null 表示不覆盖 */
+    private String logLevel;
 
     /**
      * Effective default provider.
@@ -107,6 +153,69 @@ public class PaiCliConfig {
 
     public Set<String> getProviderNames() {
         return providers.keySet();
+    }
+
+    /**
+     * Effective LLM client type.
+     * Priority: -D paicli.llmClientType > config.json > PAICLI_LLM_CLIENT_TYPE env > .env > default "springai".
+     */
+    public LlmClientType getLlmClientType() {
+        String value = System.getProperty(LLM_CLIENT_TYPE_PROPERTY);
+        if (hasText(value)) {
+            return resolveClientType(value.trim());
+        }
+
+        if (hasText(llmClientType)) {
+            return resolveClientType(llmClientType.trim());
+        }
+
+        value = System.getenv(LLM_CLIENT_TYPE_ENV);
+        if (hasText(value)) {
+            return resolveClientType(value.trim());
+        }
+
+        value = readFromDotEnv(LLM_CLIENT_TYPE_ENV);
+        if (hasText(value)) {
+            return resolveClientType(value.trim());
+        }
+
+        return LlmClientType.SPRING_AI;
+    }
+
+    private LlmClientType resolveClientType(String value) {
+        LlmClientType type = LlmClientType.fromString(value);
+        if (type == null) {
+            LOG.warn("无效的 llmClientType 值: '{}'，回退使用默认值 'springai'", value);
+            return LlmClientType.SPRING_AI;
+        }
+        return type;
+    }
+
+    /**
+     * Effective log level override.
+     * Priority: -D paicli.logLevel > config.json > PAICLI_LOG_LEVEL env > .env > null (no override).
+     */
+    public String getLogLevel() {
+        String value = System.getProperty(LOG_LEVEL_PROPERTY);
+        if (hasText(value)) {
+            return value.trim().toUpperCase();
+        }
+
+        if (hasText(logLevel)) {
+            return logLevel.trim().toUpperCase();
+        }
+
+        value = System.getenv(LOG_LEVEL_ENV);
+        if (hasText(value)) {
+            return value.trim().toUpperCase();
+        }
+
+        value = readFromDotEnv(LOG_LEVEL_ENV);
+        if (hasText(value)) {
+            return value.trim().toUpperCase();
+        }
+
+        return null;
     }
 
     /**

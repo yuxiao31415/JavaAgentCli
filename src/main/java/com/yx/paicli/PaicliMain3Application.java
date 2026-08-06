@@ -5,6 +5,8 @@ import com.yx.paicli.conversation.ConversationManager;
 import com.yx.paicli.llm.model.ChatMessage;
 import com.yx.paicli.llm.model.ChatOptions;
 import com.yx.paicli.llm.model.LlmClient;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.LoggerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -37,6 +39,9 @@ public class PaicliMain3Application implements CommandLineRunner {
     @Override
     public void run(String... args) {
         log.info("AgentCLI 启动中...");
+
+        // 动态调整日志级别
+        applyLogLevelOverride(paiCliConfig);
 
         String apiKey = paiCliConfig.getApiKey();
 
@@ -140,6 +145,31 @@ public class PaicliMain3Application implements CommandLineRunner {
         options.setTemperature(paiCliConfig.getTemperature());
         options.setMaxTokens(paiCliConfig.getMaxTokens());
         return options;
+    }
+
+    /**
+     * 根据 PaiCliConfig 中的 logLevel 配置动态调整 Logback Logger 级别。
+     */
+    private void applyLogLevelOverride(PaiCliConfig config) {
+        String logLevel = config.getLogLevel();
+        if (logLevel == null) {
+            return;
+        }
+        try {
+            Level level = Level.valueOf(logLevel.toUpperCase());
+            LoggerContext context = (LoggerContext) LoggerFactory.getILoggerFactory();
+            ch.qos.logback.classic.Logger rootLogger = context.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+            ch.qos.logback.classic.Logger appLogger = context.getLogger("com.yx.paicli");
+            ch.qos.logback.classic.Logger llmLogger = context.getLogger("com.yx.paicli.llm");
+
+            rootLogger.setLevel(level);
+            appLogger.setLevel(level);
+            llmLogger.setLevel(level);
+
+            log.info("日志级别已动态调整为: {}", level);
+        } catch (IllegalArgumentException e) {
+            log.warn("无效的日志级别配置: '{}'，将使用 logback 默认配置", logLevel);
+        }
     }
 
     /**

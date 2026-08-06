@@ -111,6 +111,18 @@
             <version>3.28.0</version>
         </dependency>
 
+        <!-- LangChain4j OpenAI 兼容客户端 -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j</artifactId>
+            <version>1.0.0-beta2</version>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai</artifactId>
+            <version>1.0.0-beta2</version>
+        </dependency>
+
         <!-- OkHttp MockWebServer（仅测试） -->
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
@@ -145,6 +157,13 @@
                 <version>3.11.0</version>
                 <configuration>
                     <release>17</release>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>1.18.38</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
             <plugin>
